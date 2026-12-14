@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251f"><meta name="description" content="Private offline monthly income tracker"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><title>Monthly Income Tracker</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17231e;--muted:#68766f;--green:#16734a;--line:#e2e9e4;--red:#b43b3b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:#10251f;color:white;padding:22px 17px 25px}header h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#c7d8cf;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px 12px 40px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 13px;box-shadow:0 3px 12px #15291b08}
+h2{font-size:17px;margin:0 0 13px}.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#f5f8f6;border-radius:12px;padding:12px}.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:20px;margin-top:4px;overflow-wrap:anywhere}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}input,select,button{font:inherit}input,select{width:100%;padding:11px 12px;border:1px solid #ccd8d0;border-radius:10px;background:white;color:var(--ink);min-height:43px}
+button{border:0;border-radius:10px;padding:11px 14px;background:var(--green);color:white;font-weight:650;cursor:pointer;min-height:42px}.secondary{background:#eaf2ed;color:#20583d}.danger{background:#fff0f0;color:var(--red)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.progress{height:11px;background:#e7eee9;border-radius:20px;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;background:#219765;width:0%;transition:width .2s}
+.tabs{display:flex;gap:7px;overflow:auto;margin:0 0 13px}.tabs button{white-space:nowrap;background:#e5ece7;color:#385044;padding:9px 13px}.tabs button.active{background:#10251f;color:white}
+.panel{display:none}.panel.active{display:block}.entry{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}.entry strong{display:block}.entry small{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.day{border:1px solid var(--line);border-radius:8px;min-height:45px;padding:5px 2px;text-align:center;font-size:12px;background:#fff}.day.leave{background:#fff0e8;border-color:#f0b99c;color:#9a4827}.day.income{background:#e9f7ee;border-color:#a6d8b8}.day.today{outline:2px solid #16734a}
+.notice{background:#edf5ef;border-radius:10px;padding:10px;font-size:13px;color:#315b43}.empty{padding:15px;text-align:center;color:var(--muted);font-size:13px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style></head>
+<body>
+<header><h1>Monthly Income Tracker</h1><p>Set a goal. Record income. Track every day.</p></header>
+<main>
+<div class="tabs" id="tabs">
+<button class="active" data-tab="dashboard">Overview</button><button data-tab="income">Daily income</button><button data-tab="leave">Leave calendar</button><button data-tab="history">History & backup</button>
+</div>
+<section class="panel active" id="dashboard">
+<div class="card"><h2>Monthly target</h2><div class="grid">
+<div><label for="month">Month</label><input type="month" id="month"></div>
+<div><label for="target">Target amount (Rs.)</label><input type="number" id="target" min="0" step="1" placeholder="e.g. 50000"></div></div>
+<div class="actions"><button id="saveTarget">Save target</button></div></div>
+<div class="card"><h2>Your progress</h2><div class="grid">
+<div class="stat"><small>Earned so far</small><strong id="earned">Rs. 0</strong></div>
+<div class="stat"><small>Remaining target</small><strong id="remaining">Rs. 0</strong></div>
+<div class="stat"><small>Progress</small><strong id="percent">0%</strong></div>
+<div class="stat"><small>Daily amount needed</small><strong id="dailyNeed">Rs. 0</strong></div></div>
+<div class="progress"><span id="bar"></span></div><div class="muted" id="daysText"></div>
+<p class="notice" id="summary">Set a monthly target to begin.</p></div>
+<div class="card"><h2>Recent income</h2><div id="recent" class="empty">No income recorded for this month yet.</div></div>
+</section>
+<section class="panel" id="income">
+<div class="card"><h2 id="entryTitle">Add daily income</h2><input type="hidden" id="editId">
+<label for="incomeDate">Date</label><input type="date" id="incomeDate">
+<label for="amount">Income amount (Rs.)</label><input type="number" id="amount" min="0" step="0.01" placeholder="Enter amount">
+<label for="note">Note (optional)</label><input id="note" maxlength="100" placeholder="e.g. Daily work">
+<div class="actions"><button id="saveIncome">Save income</button><button class="secondary" id="cancelEdit" style="display:none">Cancel edit</button></div></div>
+<div class="card"><h2>Search & filter income</h2>
+<label for="recordMonthFilter">Filter by month</label><input type="month" id="recordMonthFilter">
+<label for="recordSearch">Search date or note</label><input id="recordSearch" type="search" placeholder="Search e.g. 2026-12 or office work">
+<div class="actions"><button class="secondary" id="clearRecordFilters">Clear filters</button></div>
+<div class="muted" id="recordCount" style="margin-top:9px"></div>
+<div id="incomeList" class="empty">No records yet.</div></div>
+</section>
+<section class="panel" id="leave">
+<div class="card"><h2>Manage leave days</h2><p class="muted">Mark days you will not work. Leave days are excluded from the daily earning requirement.</p>
+<label for="leaveDate">Leave date</label><input type="date" id="leaveDate">
+<label for="leaveNote">Reason (optional)</label><input id="leaveNote" maxlength="80" placeholder="e.g. Personal leave">
+<div class="actions"><button id="addLeave">Add leave day</button></div></div>
+<div class="card"><h2 id="calendarTitle">Monthly calendar</h2><div class="calendar" id="calendar"></div><div class="muted" style="margin-top:9px">Orange = leave · Green = income recorded</div></div>
+<div class="card"><h2>Leave days</h2><div id="leaveList" class="empty">No leave days for this month.</div></div>
+</section>
+<section class="panel" id="history">
+<div class="card"><h2>Monthly income history</h2>
+<label for="historyMonthFilter">Show a particular month (optional)</label><input type="month" id="historyMonthFilter">
+<label for="historySearch">Search month</label><input id="historySearch" type="search" placeholder="Search e.g. Dec 2026 or 2026-12">
+<div class="actions"><button class="secondary" id="clearHistoryFilters">Clear filters</button></div>
+<div id="historyMonthTotal" class="notice" style="margin:10px 0">Select a month to see its total income.</div>
+<div id="historyList" class="empty">No monthly history yet.</div></div>
+<div class="card"><h2>Backup & restore</h2><p class="muted">Export a JSON backup to your phone. Import it later to restore your targets, income records and leave days.</p>
+<div class="actions"><button id="export">Export backup</button><button class="secondary" id="importBtn">Import backup</button><input type="file" id="importFile" accept=".json,application/json" hidden></div>
+<p class="muted" id="backupStatus"></p></div>
+<div class="card"><h2>Local data</h2><p class="muted">Your records are saved in this browser on this phone. They do not automatically sync to another device. Export backups regularly.</p><button class="danger" id="clearAll">Delete all app data</button></div>
+</section>
+</main>
+<script>
+(()=> {
+const KEY='monthlyIncomeTracker_v1';
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const currentMonth=()=>today().slice(0,7);
+let data={targets:{},incomes:[],leaves:[]};
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&typeof saved==='object')data={...data,...saved}}catch(e){}
+const persist=()=>localStorage.setItem(KEY,JSON.stringify(data));
+const money=n=>'Rs. '+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const month=()=> $('month').value||currentMonth();
+const inMonth=(date,m)=>date&&date.slice(0,7)===m;
+const target=()=>Number(data.targets[month()]||0);
+const entries=()=>data.incomes.filter(x=>inMonth(x.date,month()));
+const leaves=()=>data.leaves.filter(x=>inMonth(x.date,month()));
+const sum=arr=>arr.reduce((s,x)=>s+Number(x.amount||0),0);
+function render(){
+ const m=month(),t=target(),earned=sum(entries()),remaining=Math.max(0,t-earned);
+ const now=new Date(),[yy,mm]=m.split('-').map(Number),days=new Date(yy,mm,0).getDate();
+ const elapsed=m===currentMonth()?now.getDate():m<currentMonth()?days:0;
+ const leaveSet=new Set(leaves().map(x=>x.date));
+ let remainingWork=0;
+ for(let d=Math.max(1,elapsed);d<=days;d++){const ds=`${m}-${String(d).padStart(2,'0')}`;if(!leaveSet.has(ds))remainingWork++}
+ const percent=t>0?Math.min(100,earned/t*100):0;
+ $('target').value=data.targets[m]??'';
+ $('earned').textContent=money(earned);$('remaining').textContent=money(remaining);$('percent').textContent=percent.toFixed(1)+'%';$('bar').style.width=percent+'%';
+ $('dailyNeed').textContent=remainingWork?money(remaining/remainingWork):remaining===0?money(0):'—';
+ $('daysText').textContent=`${remainingWork} working day(s) remaining in this month (leave days excluded).`;
+ $('summary').textContent=t? (earned>=t?'Target achieved! Great work.':`You need ${money(remaining)} more. Aim for ${remainingWork?money(remaining/remainingWork):'—'} per remaining working day.`):'Enter and save your target amount for this month.';
+ const recent=entries().slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+ $('recent').innerHTML=recent.length?recent.map(x=>`<div class="entry"><div><strong>${esc(x.date)}</strong><small>${esc(x.note||'Income')}</small></div><strong>${money(x.amount)}</strong></div>`).join(''):'<div class="empty">No income recorded for this month yet.</div>';
+ const term=($('recordSearch').value||'').trim().toLowerCase(), filterMonth=$('recordMonthFilter').value;
+ const all=data.incomes.slice().sort((a,b)=>b.date.localeCompare(a.date)).filter(x=>(!filterMonth||inMonth(x.date,filterMonth))&&(!term||x.date.toLowerCase().includes(term)||(x.note||'').toLowerCase().includes(term)||String(x.amount).includes(term)));
+ $('recordCount').textContent=`Showing ${all.length} of ${data.incomes.length} income record(s). Total shown: ${money(sum(all))}`;
+ $('incomeList').innerHTML=all.length?all.map(x=>`<div class="entry"><div><strong>${esc(x.date)} · ${money(x.amount)}</strong><small>${esc(x.note||'Income')}</small></div><div class="actions" style="margin:0"><button class="secondary" data-edit="${x.id}">Edit</button><button class="danger" data-del="${x.id}">Delete</button></div></div>`).join(''):'<div class="empty">No matching income records.</div>';
+ $('leaveList').innerHTML=leaves().length?leaves().slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>`<div class="entry"><div><strong>${esc(x.date)}</strong><small>${esc(x.note||'Leave')}</small></div><button class="danger" data-unleave="${x.date}">Remove</button></div>`).join(''):'<div class="empty">No leave days for this month.</div>';
+ renderCalendar(m,days,leaveSet);
+ renderHistory();
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderCalendar(m,days,leaveSet){
+ const first=new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,1).getDay();
+ $('calendarTitle').textContent=new Date(m+'-02').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ const labels=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ const incomeDates=new Set(entries().map(x=>x.date));
+ $('calendar').innerHTML=labels.map(x=>`<div class="muted" style="text-align:center">${x}</div>`).join('');
+ for(let i=0;i<first;i++)$('calendar').insertAdjacentHTML('beforeend','<div></div>');
+ for(let d=1;d<=days;d++){const ds=`${m}-${String(d).padStart(2,'0')}`,cls=[leaveSet.has(ds)?'leave':'',incomeDates.has(ds)?'income':'',ds===today()?'today':''].join(' ');$('calendar').insertAdjacentHTML('beforeend',`<div class="day ${cls}">${d}</div>`)}
+}
+function renderHistory(){
+ const map={};for(const x of data.incomes){const m=x.date.slice(0,7);map[m]=(map[m]||0)+Number(x.amount)}
+ const keys=Object.keys(map).sort().reverse();
+ const selected=$('historyMonthFilter').value, term=($('historySearch').value||'').trim().toLowerCase();
+ const filtered=keys.filter(m=>(!selected||m===selected)&&(!term||m.includes(term)||new Date(m+'-02').toLocaleDateString(undefined,{month:'long',year:'numeric'}).toLowerCase().includes(term)));
+ if(selected){const total=map[selected]||0;const t=Number(data.targets[selected]||0);$('historyMonthTotal').textContent=`${new Date(selected+'-02').toLocaleDateString(undefined,{month:'long',year:'numeric'})}: earned ${money(total)}${t?` from ${money(t)} target (${(total/t*100).toFixed(1)}% progress)`:' (no target saved)'}.`;}
+ else $('historyMonthTotal').textContent='All months combined: '+money(sum(data.incomes))+' earned across '+keys.length+' month(s). Choose a month above to see its exact total.';
+ $('historyList').innerHTML=filtered.length?`<table><thead><tr><th>Month</th><th>Income earned</th><th>Target</th><th>Progress</th></tr></thead><tbody>${filtered.map(m=>{const t=Number(data.targets[m]||0),v=map[m];return `<tr><td>${new Date(m+'-02').toLocaleDateString(undefined,{month:'short',year:'numeric'})}</td><td><strong>${money(v)}</strong></td><td>${money(t)}</td><td>${t?(v/t*100).toFixed(1)+'%':'—'}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No matching month found.</div>';
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));});
+$('month').value=currentMonth();$('incomeDate').value=today();$('leaveDate').value=today();
+['recordMonthFilter','recordSearch','historyMonthFilter','historySearch'].forEach(id=>$(id).addEventListener('input',render));
+$('clearRecordFilters').onclick=()=>{$('recordMonthFilter').value='';$('recordSearch').value='';render();};
+$('clearHistoryFilters').onclick=()=>{$('historyMonthFilter').value='';$('historySearch').value='';render();};
+$('month').addEventListener('change',render);
+$('saveTarget').onclick=()=>{const v=Number($('target').value);if(!Number.isFinite(v)||v<0)return alert('Enter a valid target amount.');data.targets[month()]=v;persist();render();alert('Monthly target saved.');};
+$('saveIncome').onclick=()=>{const date=$('incomeDate').value,amount=Number($('amount').value),id=$('editId').value;if(!date||!Number.isFinite(amount)||amount<0||$('amount').value==='')return alert('Enter a valid date and income amount.');if(id){const x=data.incomes.find(x=>x.id===id);if(x)Object.assign(x,{date,amount,note:$('note').value.trim()})}else data.incomes.push({id:String(Date.now())+Math.random().toString(16).slice(2),date,amount,note:$('note').value.trim()});persist();resetForm();render();};
+function resetForm(){$('editId').value='';$('incomeDate').value=today();$('amount').value='';$('note').value='';$('entryTitle').textContent='Add daily income';$('saveIncome').textContent='Save income';$('cancelEdit').style.display='none'}
+$('cancelEdit').onclick=resetForm;
+$('incomeList').onclick=e=>{const edit=e.target.dataset.edit,del=e.target.dataset.del;if(edit){const x=data.incomes.find(x=>x.id===edit);if(!x)return;$('editId').value=x.id;$('incomeDate').value=x.date;$('amount').value=x.amount;$('note').value=x.note||'';$('entryTitle').textContent='Edit income';$('saveIncome').textContent='Update income';$('cancelEdit').style.display='block';window.scrollTo({top:0,behavior:'smooth'});}if(del&&confirm('Delete this income record?')){data.incomes=data.incomes.filter(x=>x.id!==del);persist();render();}};
+$('addLeave').onclick=()=>{const date=$('leaveDate').value;if(!date)return alert('Choose a leave date.');if(data.leaves.some(x=>x.date===date))return alert('That date is already marked as leave.');data.leaves.push({date,note:$('leaveNote').value.trim()});$('leaveNote').value='';persist();render();};
+$('leaveList').onclick=e=>{const date=e.target.dataset.unleave;if(date){data.leaves=data.leaves.filter(x=>x.date!==date);persist();render();}};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify({...data,backupCreatedAt:new Date().toISOString()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='income-tracker-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);$('backupStatus').textContent='Backup exported. Keep the downloaded JSON file safe.';};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x||typeof x.targets!=='object'||!Array.isArray(x.incomes)||!Array.isArray(x.leaves))throw Error();if(!confirm('Import backup and replace the current app data?'))return;data={targets:x.targets,incomes:x.incomes,leaves:x.leaves};persist();render();$('backupStatus').textContent='Backup imported successfully.';}catch(err){alert('This file is not a valid Income Tracker backup.')}e.target.value='';};
+$('clearAll').onclick=()=>{if(confirm('Permanently delete all targets, income records and leave days on this browser?')){data={targets:{},incomes:[],leaves:[]};persist();resetForm();render();}};
+render();
+})();
+</script></body></html>

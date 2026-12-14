@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Monthly Income Tracker",
+  "short_name": "Income Tracker",
+  "description": "Track monthly targets, daily income and leave days privately on your phone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6f4",
+  "theme_color": "#10251f",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
